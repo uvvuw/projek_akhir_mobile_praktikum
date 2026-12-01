@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:get/get.dart';
+import 'package:hive_flutter/hive_flutter.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:sqflite/sqflite.dart';
 import 'package:sqflite_common_ffi_web/sqflite_ffi_web.dart';
@@ -11,6 +12,7 @@ import 'core/app_routes.dart';
 import 'core/app_theme.dart';
 import 'core/current_user.dart';
 import 'data/app_db.dart';
+import 'models/favorite_university.dart';
 import 'features/auth/login_page.dart';
 import 'features/auth/register_page.dart';
 import 'features/auth/splash_page.dart';
@@ -38,6 +40,14 @@ Future<void> main() async {
     await AppDb.instance.db;
   } catch (e, st) {
     startupError = '$e\n\n$st';
+  }
+  // Hive (Modul 6): database NoSQL lokal untuk kampus favorit.
+  try {
+    await Hive.initFlutter();
+    Hive.registerAdapter(FavoriteUniversityAdapter());
+    await Hive.openBox<FavoriteUniversity>(FavoriteController.boxName);
+  } catch (_) {
+    // Hive gagal -> favorit tidak tersimpan, aplikasi tetap jalan
   }
   // Cloud (Supabase). Jika belum diisi/gagal, aplikasi tetap jalan offline.
   try {
