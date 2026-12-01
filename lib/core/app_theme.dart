@@ -2,17 +2,17 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 class AppColors {
-  static const primary = Color(0xFF00686E);
-  static const teal = Color(0xFF1E8289);
-  static const navy = Color(0xFF0F2537);
-  static const amber = Color(0xFFF4A261);
-  static const brown = Color(0xFF8C4D12);
-  static const surface = Color(0xFFFBF9F6);
-  static const secondary = Color(0xFF4C6075);
-  static const muted = Color(0xFF6B7B8A);
-  static const container = Color(0xFFEFEEEB);
-  static const ink = Color(0xFF1B1C1A);
-  static const error = Color(0xFFBA1A1A);
+  static const primary = Color(0xFF00686E); //tombol, link
+  static const teal = Color(0xFF1E8289); //border
+  static const navy = Color(0xFF0F2537); //snackbar
+  static const amber = Color(0xFFF4A261); //warning
+  static const brown = Color(0xFF8C4D12); //footer
+  static const surface = Color(0xFFFBF9F6); //background color
+  static const secondary = Color(0xFF4C6075); //logo
+  static const muted = Color(0xFF6B7B8A); //text abu
+  static const container = Color(0xFFEFEEEB); //isian input
+  static const ink = Color(0xFF1B1C1A); //text utama
+  static const error = Color(0xFFBA1A1A); //error
 }
 
 class AppText {
