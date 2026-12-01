@@ -1,14 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+import '../data/campus_coordinates.dart';
+import '../data/universities.dart';
 import '../data/weather_repository.dart';
 import '../theme/app_theme.dart';
 
 class WeatherCard extends StatefulWidget {
-  final String? destinationCity;
+  final University? destinationUniversity;
   final WeatherRepository? repository;
 
-  const WeatherCard({super.key, this.destinationCity, this.repository});
+  const WeatherCard({super.key, this.destinationUniversity, this.repository});
 
   @override
   State<WeatherCard> createState() => _WeatherCardState();
@@ -17,35 +19,34 @@ class WeatherCard extends StatefulWidget {
 class _WeatherCardState extends State<WeatherCard> {
   late WeatherRepository _repository;
   bool _ownsRepository = false;
-  String? _selectedCity;
+  String? _selectedUniversityName;
   WeatherData? _weather;
   bool _loading = false;
   String? _error;
   int _requestId = 0;
 
-  List<String> get _cities => WeatherRepository.cityCoordinates.keys.toList();
-
   @override
   void initState() {
     super.initState();
     _setRepository(widget.repository);
-    _selectedCity = _supportedDestinationCity;
-    if (_selectedCity != null) _loadWeather();
+    _selectedUniversityName = _supportedDestinationUniversity?.name;
+    if (_selectedUniversityName != null) _loadWeather();
   }
 
   @override
   void didUpdateWidget(covariant WeatherCard oldWidget) {
     super.didUpdateWidget(oldWidget);
     final destinationChanged =
-        oldWidget.destinationCity != widget.destinationCity;
+        oldWidget.destinationUniversity?.name !=
+        widget.destinationUniversity?.name;
     if (oldWidget.repository != widget.repository) {
       if (_ownsRepository) _repository.close();
       _setRepository(widget.repository);
     }
     if (destinationChanged) {
-      _selectedCity = _supportedDestinationCity;
+      _selectedUniversityName = _supportedDestinationUniversity?.name;
       _weather = null;
-      if (_selectedCity != null) {
+      if (_selectedUniversityName != null) {
         _loadWeather();
       } else {
         _requestId++;
@@ -53,16 +54,23 @@ class _WeatherCardState extends State<WeatherCard> {
         _error = null;
       }
     } else if (oldWidget.repository != widget.repository &&
-        _selectedCity != null) {
+        _selectedUniversityName != null) {
       _loadWeather();
     }
   }
 
-  String? get _supportedDestinationCity {
-    final city = widget.destinationCity;
-    return city != null && WeatherRepository.cityCoordinates.containsKey(city)
-        ? city
+  University? get _supportedDestinationUniversity {
+    final university = widget.destinationUniversity;
+    return university != null && kCampusCoordinates.containsKey(university.name)
+        ? university
         : null;
+  }
+
+  University? get _selectedUniversity {
+    for (final university in kUniversities) {
+      if (university.name == _selectedUniversityName) return university;
+    }
+    return null;
   }
 
   void _setRepository(WeatherRepository? repository) {
@@ -71,8 +79,8 @@ class _WeatherCardState extends State<WeatherCard> {
   }
 
   Future<void> _loadWeather() async {
-    final city = _selectedCity;
-    if (city == null) return;
+    final university = _selectedUniversity;
+    if (university == null) return;
     final requestId = ++_requestId;
     setState(() {
       _loading = true;
@@ -80,7 +88,7 @@ class _WeatherCardState extends State<WeatherCard> {
     });
 
     try {
-      final weather = await _repository.getWeatherForCity(city);
+      final weather = await _repository.getWeatherForUniversity(university);
       if (!mounted || requestId != _requestId) return;
       setState(() {
         _weather = weather;
@@ -96,10 +104,10 @@ class _WeatherCardState extends State<WeatherCard> {
     }
   }
 
-  void _selectCity(String? city) {
-    if (city == null || city == _selectedCity) return;
+  void _selectUniversity(String? name) {
+    if (name == null || name == _selectedUniversityName) return;
     setState(() {
-      _selectedCity = city;
+      _selectedUniversityName = name;
       _weather = null;
     });
     _loadWeather();
@@ -150,7 +158,7 @@ class _WeatherCardState extends State<WeatherCard> {
                 const SizedBox(width: 8),
                 Text('Cuaca Tujuan', style: headlineStyle(17, color: kNavy)),
                 const Spacer(),
-                if (_selectedCity != null)
+                if (_selectedUniversityName != null)
                   IconButton(
                     tooltip: 'Muat ulang cuaca',
                     onPressed: _loading ? null : _loadWeather,
@@ -161,18 +169,25 @@ class _WeatherCardState extends State<WeatherCard> {
             ),
             const SizedBox(height: 8),
             DropdownButtonFormField<String>(
-              initialValue: _selectedCity,
+              initialValue: _selectedUniversityName,
+              isExpanded: true,
               decoration: const InputDecoration(
-                labelText: 'Kota tujuan',
+                labelText: 'Kampus tujuan',
                 isDense: true,
               ),
-              hint: const Text('Pilih kota'),
-              items: _cities
+              hint: const Text('Pilih kampus'),
+              items: kUniversities
                   .map(
-                    (city) => DropdownMenuItem(value: city, child: Text(city)),
+                    (university) => DropdownMenuItem(
+                      value: university.name,
+                      child: Text(
+                        '${university.name} — ${university.place}',
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
                   )
                   .toList(),
-              onChanged: _selectCity,
+              onChanged: _selectUniversity,
             ),
             const SizedBox(height: 16),
             if (_loading)
@@ -200,7 +215,7 @@ class _WeatherCardState extends State<WeatherCard> {
               _buildWeatherDetails(_weather!)
             else
               const Text(
-                'Pilih kota untuk melihat cuaca dan saran pakaian.',
+                'Pilih kampus untuk melihat cuaca dan saran pakaian.',
                 style: TextStyle(color: kSecondary),
               ),
           ],

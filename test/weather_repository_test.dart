@@ -3,6 +3,8 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:studytrip/data/campus_coordinates.dart';
+import 'package:studytrip/data/universities.dart';
 import 'package:studytrip/data/weather_repository.dart';
 
 void main() {
@@ -43,6 +45,43 @@ void main() {
       () => repository.getWeatherForCity('Cambridge'),
       throwsArgumentError,
     );
+  });
+
+  test('mendukung koordinat cuaca untuk setiap kampus tujuan', () async {
+    final requestedCoordinates = <String>[];
+    final client = MockClient((request) async {
+      requestedCoordinates.add(
+        '${request.url.queryParameters['latitude']},'
+        '${request.url.queryParameters['longitude']}',
+      );
+      return http.Response(
+        jsonEncode({
+          'current': {
+            'temperature_2m': 12,
+            'relative_humidity_2m': 72,
+            'weather_code': 0,
+            'wind_speed_10m': 8,
+          },
+        }),
+        200,
+      );
+    });
+    final repository = WeatherRepository(client: client);
+    addTearDown(repository.close);
+
+    for (final university in kUniversities) {
+      expect(
+        kCampusCoordinates.containsKey(university.name),
+        isTrue,
+        reason: '${university.name} harus memiliki koordinat',
+      );
+      await repository.getWeatherForUniversity(university);
+    }
+    expect(requestedCoordinates, [
+      for (final university in kUniversities)
+        '${kCampusCoordinates[university.name]!.latitude},'
+            '${kCampusCoordinates[university.name]!.longitude}',
+    ]);
   });
 
   test('tidak mengganti kegagalan API dengan data cuaca contoh', () async {

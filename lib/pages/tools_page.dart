@@ -170,7 +170,7 @@ class _ToolsPageState extends State<ToolsPage> {
           ),
           const SizedBox(height: 12),
           WeatherCard(
-            destinationCity: findUniversity(_destinationProgram)?.city,
+            destinationUniversity: findUniversity(_destinationProgram),
           ),
 
           const SizedBox(height: 28),

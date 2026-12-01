@@ -2,6 +2,9 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
+import 'campus_coordinates.dart';
+import 'universities.dart';
+
 class WeatherData {
   final double temperature;
   final String condition;
@@ -50,6 +53,19 @@ class WeatherRepository {
       throw ArgumentError.value(cityName, 'cityName', 'Kota tidak didukung');
     }
     return getWeather(coords.$1, coords.$2);
+  }
+
+  /// Mengambil cuaca berdasarkan lokasi kampus tujuan yang dipilih.
+  Future<WeatherData> getWeatherForUniversity(University university) async {
+    final coordinates = kCampusCoordinates[university.name];
+    if (coordinates == null) {
+      throw ArgumentError.value(
+        university.name,
+        'university',
+        'Koordinat kampus tidak tersedia',
+      );
+    }
+    return getWeather(coordinates.latitude, coordinates.longitude);
   }
 
   Future<WeatherData> getWeather(double lat, double lon) async {
