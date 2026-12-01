@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:get/get.dart';
 
 import '../../../controllers/favorite_controller.dart';
 import '../../../core/app_theme.dart';
@@ -35,8 +34,10 @@ Future<void> confirmLogout(BuildContext context) async {
     await NotificationService.instance
         .cancelAll(); // batalkan pengingat akun ini
     await AuthService.logout();
-    // buang controller GetX agar favorit akun ini tidak terbawa ke akun lain
-    Get.delete<FavoriteController>(force: true);
+    // Kosongkan state favorit akun ini agar tidak terbawa ke akun lain.
+    // Controller TIDAK dihapus dari GetX: main.dart hanya Get.put() sekali,
+    // jadi kalau dihapus, Get.find() setelah login ulang -> "not found".
+    FavoriteController.to.clear();
     if (context.mounted) {
       Navigator.of(context).pushNamedAndRemoveUntil('/login', (r) => false);
     }

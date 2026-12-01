@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../core/app_routes.dart';
 import '../data/app_db.dart';
 import '../data/models.dart';
@@ -11,7 +12,9 @@ import 'checklist_screen.dart';
 Future<List<ChecklistItem>> dueReminders() async {
   final items = await AppDb.instance.checklist();
   return items
-      .where((e) => !e.done && e.deadline != null && daysUntil(e.deadline!) <= 3)
+      .where(
+        (e) => !e.done && e.deadline != null && daysUntil(e.deadline!) <= 3,
+      )
       .toList()
     ..sort((a, b) => a.deadline!.compareTo(b.deadline!));
 }
@@ -31,16 +34,20 @@ Future<void> showDueReminderBanner(BuildContext context) async {
   final text = due.length == 1
       ? '${_when(daysUntil(first.deadline!))}: ${first.title}'
       : '${due.length} tugas mendekati deadline, termasuk "${first.title}"';
-  ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-    behavior: SnackBarBehavior.floating,
-    duration: const Duration(seconds: 7),
-    content: Text(text),
-    action: SnackBarAction(
-      label: 'Lihat',
-      onPressed: () => navigatorKey.currentState
-          ?.push(MaterialPageRoute(builder: (_) => const NotificationScreen())),
+  ScaffoldMessenger.of(context).showSnackBar(
+    SnackBar(
+      behavior: SnackBarBehavior.floating,
+      duration: const Duration(seconds: 3),
+      persist: false,
+      content: Text(text),
+      action: SnackBarAction(
+        label: 'Lihat',
+        onPressed: () => navigatorKey.currentState?.push(
+          MaterialPageRoute(builder: (_) => const NotificationScreen()),
+        ),
+      ),
     ),
-  ));
+  );
 }
 
 class NotificationScreen extends StatefulWidget {
@@ -86,8 +93,10 @@ class _NotificationScreenState extends State<NotificationScreen> {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(m)));
   }
 
-  void _openChecklist() =>
-      Navigator.push(context, MaterialPageRoute(builder: (_) => const ChecklistScreen()));
+  void _openChecklist() => Navigator.push(
+    context,
+    MaterialPageRoute(builder: (_) => const ChecklistScreen()),
+  );
 
   Future<void> _done(ChecklistItem it) async {
     await AppDb.instance.update('checklist', it.id!, {'done': 1});
@@ -97,14 +106,18 @@ class _NotificationScreenState extends State<NotificationScreen> {
   Future<void> _toggle(bool want) async {
     final s = await NotificationService.instance.setReminders(want);
     if (want && s == NotifStatus.denied) {
-      _snack('Izin ditolak. Aktifkan lewat Pengaturan HP > Aplikasi > StudyTrip > Notifikasi.');
+      _snack(
+        'Izin ditolak. Aktifkan lewat Pengaturan HP > Aplikasi > StudyTrip > Notifikasi.',
+      );
     }
     await _load();
   }
 
   Future<void> _testNow() async {
     if (_status == NotifStatus.unsupported) {
-      _snack('Notifikasi HP hanya muncul di aplikasi Android/iOS, bukan di browser.');
+      _snack(
+        'Notifikasi HP hanya muncul di aplikasi Android/iOS, bukan di browser.',
+      );
       return;
     }
     if (_status == NotifStatus.denied) {
@@ -112,128 +125,176 @@ class _NotificationScreenState extends State<NotificationScreen> {
       return;
     }
     await NotificationService.instance.show(
-        'Tes notifikasi StudyTrip', 'Jika ini muncul di bar atas HP, notifikasi sudah berfungsi.');
+      'Tes notifikasi StudyTrip',
+      'Jika ini muncul di bar atas HP, notifikasi sudah berfungsi.',
+    );
   }
 
   Future<void> _testScheduled() async {
     final ok = await NotificationService.instance.scheduleTest();
-    _snack(ok
-        ? 'Terjadwal. Tutup aplikasi dan tunggu sekitar 1 menit.'
-        : 'Tidak bisa dijadwalkan (izin belum ada atau tidak didukung di perangkat ini).');
+    _snack(
+      ok ? 'Terjadwal. Tutup aplikasi dan tunggu sekitar 1 menit.' : 'Tidak bisa dijadwalkan (izin belum ada atau tidak didukung di perangkat ini).',
+    );
   }
 
   Widget _permissionCard() {
     final (title, text, icon, tone) = switch (_status) {
       NotifStatus.on => (
-          'Pengingat di HP aktif',
-          'Kamu diingatkan 3 hari sebelum, 1 hari sebelum, dan pada hari deadline (pukul 09.00, lalu 17.00 bila belum selesai), juga saat aplikasi ditutup.',
-          Icons.notifications_active,
-          kPrimary,
-        ),
+        'Pengingat di HP aktif',
+        'Kamu diingatkan 3 hari sebelum, 1 hari sebelum, dan pada hari deadline (pukul 09.00, lalu 17.00 bila belum selesai), juga saat aplikasi ditutup.',
+        Icons.notifications_active,
+        kPrimary,
+      ),
       NotifStatus.off => (
-          'Pengingat di HP dimatikan',
-          'Pengingat di dalam aplikasi tetap tampil. Nyalakan untuk menerimanya di HP.',
-          Icons.notifications_off_outlined,
-          kSecondary,
-        ),
+        'Pengingat di HP dimatikan',
+        'Pengingat di dalam aplikasi tetap tampil. Nyalakan untuk menerimanya di HP.',
+        Icons.notifications_off_outlined,
+        kSecondary,
+      ),
       NotifStatus.denied => (
-          'Izin notifikasi belum diberikan',
-          'Izinkan notifikasi agar pengingat deadline muncul di HP, juga saat aplikasi ditutup.',
-          Icons.notifications_paused_outlined,
-          kAmberDark,
-        ),
+        'Izin notifikasi belum diberikan',
+        'Izinkan notifikasi agar pengingat deadline muncul di HP, juga saat aplikasi ditutup.',
+        Icons.notifications_paused_outlined,
+        kAmberDark,
+      ),
       NotifStatus.unsupported => (
-          'Notifikasi HP tidak tersedia di browser',
-          'Pengingat di dalam aplikasi tetap tampil. Notifikasi HP hanya berjalan di aplikasi Android/iOS.',
-          Icons.desktop_windows_outlined,
-          kSecondary,
-        ),
+        'Notifikasi HP tidak tersedia di browser',
+        'Pengingat di dalam aplikasi tetap tampil. Notifikasi HP hanya berjalan di aplikasi Android/iOS.',
+        Icons.desktop_windows_outlined,
+        kSecondary,
+      ),
     };
     final supported = _status != NotifStatus.unsupported;
     return SoftCard(
       padding: const EdgeInsets.all(18),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Container(
-            width: 44,
-            height: 44,
-            decoration: BoxDecoration(color: tone.withValues(alpha: 0.12), shape: BoxShape.circle),
-            child: Icon(icon, color: tone),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(
+                  color: tone.withValues(alpha: 0.12),
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(icon, color: tone),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: headlineStyle(16, weight: FontWeight.w700),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      text,
+                      style: const TextStyle(fontSize: 13, color: kSecondary),
+                    ),
+                  ],
+                ),
+              ),
+              if (supported)
+                Switch(value: _status == NotifStatus.on, onChanged: _toggle),
+            ],
           ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(title, style: headlineStyle(16, weight: FontWeight.w700)),
-              const SizedBox(height: 4),
-              Text(text, style: const TextStyle(fontSize: 13, color: kSecondary)),
-            ]),
-          ),
-          if (supported)
-            Switch(value: _status == NotifStatus.on, onChanged: _toggle),
-        ]),
-        if (_status == NotifStatus.on && _pending > 0) ...[
-          const SizedBox(height: 10),
-          Text('$_pending pengingat terjadwal di HP',
-              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: kPrimary)),
-        ],
-        const SizedBox(height: 8),
-        Wrap(spacing: 8, children: [
-          TextButton.icon(
-            onPressed: _testNow,
-            icon: const Icon(Icons.send_outlined, size: 18),
-            label: const Text('Tes notifikasi'),
-          ),
-          if (supported)
-            TextButton.icon(
-              onPressed: _testScheduled,
-              icon: const Icon(Icons.schedule, size: 18),
-              label: const Text('Tes 1 menit lagi'),
+          if (_status == NotifStatus.on && _pending > 0) ...[
+            const SizedBox(height: 10),
+            Text(
+              '$_pending pengingat terjadwal di HP',
+              style: const TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+                color: kPrimary,
+              ),
             ),
-        ]),
-      ]),
+          ],
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            children: [
+              TextButton.icon(
+                onPressed: _testNow,
+                icon: const Icon(Icons.send_outlined, size: 18),
+                label: const Text('Tes notifikasi'),
+              ),
+              if (supported)
+                TextButton.icon(
+                  onPressed: _testScheduled,
+                  icon: const Icon(Icons.schedule, size: 18),
+                  label: const Text('Tes 1 menit lagi'),
+                ),
+            ],
+          ),
+        ],
+      ),
     );
   }
 
   Widget _section(String title, List<ChecklistItem> items, Color tone) {
     if (items.isEmpty) return const SizedBox.shrink();
-    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      SectionTitle(title),
-      for (final it in items)
-        Padding(
-          padding: const EdgeInsets.only(bottom: 10),
-          child: SoftCard(
-            onTap: _openChecklist,
-            padding: const EdgeInsets.fromLTRB(14, 12, 6, 12),
-            child: Row(children: [
-              Container(
-                width: 40,
-                height: 40,
-                decoration: BoxDecoration(color: tone.withValues(alpha: 0.12), shape: BoxShape.circle),
-                child: Icon(Icons.alarm, color: tone, size: 20),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(it.title,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontWeight: FontWeight.w700)),
-                  const SizedBox(height: 2),
-                  Text(
-                    '${_when(daysUntil(it.deadline!))} • ${dateFmt.format(it.deadline!)} • ${it.category}',
-                    style: TextStyle(fontSize: 12, color: tone == kDanger ? kDanger : kSecondary),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SectionTitle(title),
+        for (final it in items)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: SoftCard(
+              onTap: _openChecklist,
+              padding: const EdgeInsets.fromLTRB(14, 12, 6, 12),
+              child: Row(
+                children: [
+                  Container(
+                    width: 40,
+                    height: 40,
+                    decoration: BoxDecoration(
+                      color: tone.withValues(alpha: 0.12),
+                      shape: BoxShape.circle,
+                    ),
+                    child: Icon(Icons.alarm, color: tone, size: 20),
                   ),
-                ]),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          it.title,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontWeight: FontWeight.w700),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          '${_when(daysUntil(it.deadline!))} • ${dateFmt.format(it.deadline!)} • ${it.category}',
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: tone == kDanger ? kDanger : kSecondary,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: 'Tandai selesai',
+                    onPressed: () => _done(it),
+                    icon: const Icon(
+                      Icons.check_circle_outline,
+                      color: kPrimary,
+                    ),
+                  ),
+                ],
               ),
-              IconButton(
-                tooltip: 'Tandai selesai',
-                onPressed: () => _done(it),
-                icon: const Icon(Icons.check_circle_outline, color: kPrimary),
-              ),
-            ]),
+            ),
           ),
-        ),
-    ]);
+      ],
+    );
   }
 
   @override
@@ -249,23 +310,26 @@ class _NotificationScreenState extends State<NotificationScreen> {
           ? const Center(child: CircularProgressIndicator())
           : RefreshIndicator(
               onRefresh: _load,
-              child: ListView(padding: const EdgeInsets.fromLTRB(20, 8, 20, 32), children: [
-                _permissionCard(),
-                if (_due.isEmpty)
-                  const Padding(
-                    padding: EdgeInsets.only(top: 40),
-                    child: EmptyState(
-                      icon: Icons.notifications_none,
-                      message: 'Tidak ada tugas yang jatuh tempo dalam 3 hari ke depan.',
-                    ),
-                  )
-                else ...[
-                  _section('Terlambat', overdue, kDanger),
-                  _section('Hari ini', today, kAmberDark),
-                  _section('Besok', tomorrow, kPrimary),
-                  _section('3 hari ke depan', soon, kSecondary),
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
+                children: [
+                  _permissionCard(),
+                  if (_due.isEmpty)
+                    const Padding(
+                      padding: EdgeInsets.only(top: 40),
+                      child: EmptyState(
+                        icon: Icons.notifications_none,
+                        message: 'Tidak ada tugas yang jatuh tempo dalam 3 hari ke depan.',
+                      ),
+                    )
+                  else ...[
+                    _section('Terlambat', overdue, kDanger),
+                    _section('Hari ini', today, kAmberDark),
+                    _section('Besok', tomorrow, kPrimary),
+                    _section('3 hari ke depan', soon, kSecondary),
+                  ],
                 ],
-              ]),
+              ),
             ),
     );
   }

@@ -8,7 +8,10 @@ import '../data/universities.dart';
 // Disimpan di SharedPreferences per akun.
 // Otomatis memuat ulang data jika akun yang login berganti.
 class FavoriteController extends GetxController {
-  static FavoriteController get to => Get.find();
+  // Aman dipanggil kapan pun: kalau belum/tidak lagi terdaftar, dibuat ulang.
+  static FavoriteController get to => Get.isRegistered<FavoriteController>()
+      ? Get.find<FavoriteController>()
+      : Get.put(FavoriteController(), permanent: true);
 
   final RxList<String> _names = <String>[].obs;
   String? _loadedKey;
