@@ -1,15 +1,14 @@
 import 'package:get/get.dart';
-import 'package:hive_flutter/hive_flutter.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../core/current_user.dart';
 import '../data/universities.dart';
-import '../models/favorite_university.dart';
 
-// Penyimpanan: Hive - box 'favorites', satu entri per kampus per akun.
-// State reaktif: GetX (Modul 8, bonus) - [RxList] + Obx().
+// Penyimpanan: SharedPreferences
+// State reaktif: GetX 
 // Otomatis memuat ulang data jika akun yang login berganti.
 class FavoriteController extends GetxController {
-  static const boxName = 'favorites';
+  static const _prefix = 'favorites_';
 
   // Aman dipanggil kapan pun: kalau belum/tidak lagi terdaftar, dibuat ulang.
   static FavoriteController get to => Get.isRegistered<FavoriteController>()
@@ -18,30 +17,41 @@ class FavoriteController extends GetxController {
 
   final RxList<String> _names = <String>[].obs;
   String? _loadedKey;
+  Future<void>? _loading;
 
   String get _owner => CurrentUser.id ?? 'guest';
-
-  Box<FavoriteUniversity>? get _box =>
-      Hive.isBoxOpen(boxName) ? Hive.box<FavoriteUniversity>(boxName) : null;
+  String get _key => '$_prefix$_owner';
 
   // Muat data jika pemilik data (akun) berbeda dari yang sudah dimuat.
-  // Dijalankan di microtask agar tidak mengubah Rx saat widget sedang build.
+  // _load() baru mengubah Rx setelah await pertama, jadi aman dipanggil
+  // dari getter yang dipakai saat widget sedang build.
   void _sync() {
     if (_loadedKey == _owner) return;
     _loadedKey = _owner;
-    Future.microtask(_load);
+    _loading = _load(_owner);
   }
 
-  // READ: ambil semua favorit milik akun ini dari Hive.
-  void _load() {
-    final box = _box;
-    if (box == null) {
-      _names.clear();
-      return;
+  // READ: ambil semua favorit milik akun ini dari SharedPreferences.
+  Future<void> _load(String owner) async {
+    List<String> saved = const [];
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      saved = prefs.getStringList('$_prefix$owner') ?? const [];
+    } catch (_) {
+      // gagal baca -> anggap belum ada favorit, aplikasi tetap jalan
     }
-    _names.assignAll(
-      box.values.where((f) => f.ownerId == _owner).map((f) => f.name),
-    );
+    if (owner != _owner) return; // akun sudah berganti saat menunggu
+    _names.assignAll(saved);
+  }
+
+  // Simpan seluruh daftar favorit akun ini ke SharedPreferences.
+  Future<void> _save() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setStringList(_key, _names.toList());
+    } catch (_) {
+      // gagal simpan -> favorit hanya bertahan di memori sesi ini
+    }
   }
 
   int get count {
@@ -65,46 +75,31 @@ class FavoriteController extends GetxController {
     _sync();
   }
 
-  FavoriteUniversity? _find(Box<FavoriteUniversity> box, String name) {
-    for (final f in box.values) {
-      if (f.ownerId == _owner && f.name == name) return f;
-    }
-    return null;
-  }
-
   // CREATE / DELETE: tambah jika belum ada, hapus jika sudah ada.
   Future<void> toggle(University u) async {
     _sync();
-    final box = _box;
-    if (box == null) return;
-    final existing = _find(box, u.name);
-    if (existing != null) {
+    await _loading; // pastikan data lama sudah termuat sebelum diubah
+    if (_names.contains(u.name)) {
       _names.remove(u.name);
-      await existing.delete();
     } else {
       _names.add(u.name);
-      await box.add(
-        FavoriteUniversity(
-          ownerId: _owner,
-          name: u.name,
-          addedAt: DateTime.now(),
-        ),
-      );
     }
+    await _save();
   }
 
   // DELETE
   Future<void> remove(String name) async {
-    final box = _box;
+    _sync();
+    await _loading;
     _names.remove(name);
-    if (box == null) return;
-    await _find(box, name)?.delete();
+    await _save();
   }
 
-  // Dipanggil saat logout: kosongkan memori (data di Hive tetap ada,
-  // dimuat lagi saat akun yang sama login).
+  // Dipanggil saat logout: kosongkan memori (data di SharedPreferences
+  // tetap ada, dimuat lagi saat akun yang sama login).
   void clear() {
     _names.clear();
     _loadedKey = null;
+    _loading = null;
   }
 }

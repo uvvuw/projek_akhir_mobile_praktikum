@@ -20,8 +20,6 @@ dependencies:
   file_picker: ^10.3.10
   url_launcher: ^6.3.2
   shared_preferences: ^2.3.2
-  hive: ^2.2.3
-  hive_flutter: ^1.1.0
   # Anggota 2 (checklist, itinerary, catatan, quiz, notifikasi)
   flutter_local_notifications: 17.2.4
   timezone: 0.9.4
